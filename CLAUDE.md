@@ -7,8 +7,8 @@ The Next.js site template for a multi-tenant AI site generator platform. Every c
 ## How to work with me
 
 - **You are running remotely (Claude Code on the web)** on a clone of this GitHub repo. You have no access to my PC, my `.env.local`, S3, or Vercel.
-- **Test what you can in your sandbox:** linting, type checks, and `npm run build` (static mode). Don't try to reach real services (S3, Clerk, Vercel) or build workarounds for them; I do integration testing locally. When you hand me a change, say what you tested and what I should check in the browser.
-- **Never commit secrets** (Clerk keys, AWS keys, `.env.local`). If you find any already in the code, flag them to me.
+- **Test what you can in your sandbox:** linting, type checks, and `npm run build` (static mode). Don't try to reach real services (S3, the API, Vercel) or build workarounds for them; I do integration testing locally. When you hand me a change, say what you tested and what I should check in the browser.
+- **Never commit secrets** (login secrets, AWS keys, `.env.local`). If you find any already in the code, flag them to me.
 - **Explain the plan before changing anything.** For anything beyond a small fix, describe what you'll change and in which files, and wait for my OK.
 - Put changes on a branch with clear commit messages; never push to `main`. Tell me what to run or check locally to verify.
 - Prefer explicit, extensible design, but don't over-engineer. No backward-compatibility shims.
@@ -34,25 +34,26 @@ Features usually span all three. When another repo is attached, plan across them
 ## Tech and local dev
 
 - Next.js 16.1.1, Node 20, static export by default. Local dev runs in WSL Ubuntu on port 3001 (pinned).
-- Live sites using this template: smarthomewarrior.com and garagewoodshop.com (static), ruvianorecipes.com (server-rendered, Clerk login, author alias "Nonna's Kitchen").
+- Live sites using this template: smarthomewarrior.com and garagewoodshop.com (static), ruvianorecipes.com (server-rendered, email magic-link login, author alias "Nonna's Kitchen").
 
 ## Build mode: `NEXT_PUBLIC_SERVER_RENDERED`
 
-- Not set or false: static site (`output: 'export'`), Clerk swapped for do-nothing stubs via Turbopack `resolveAlias`. The default for local dev.
-- `true`: server-rendered with Clerk login; `proxy.ts` reads `access-control.json` from S3 to decide which pages need login.
-- Deployed sites: the API sets this (plus Clerk keys) on Vercel at publish when access control is on, via `VercelService.build_env_vars()`.
+- Not set or false: static site (`output: 'export'`), no login: the sign-in form is swapped for an empty stub via Turbopack `resolveAlias`, the proxy doesn't run and the Sign out link renders nothing. The default for local dev.
+- `true`: server-rendered with login; `proxy.ts` reads `access-control.json` from S3 to decide which pages need login and answers the sign-in endpoints.
+- Deployed sites: the API sets this (`true` with access control on, else `false`) plus `SITE_ID`, `SITE_LOGIN_SECRET`, `SITE_LOGIN_API_URL` on Vercel at publish, via `VercelService.build_env_vars()`.
 - `next.config.mjs` must test `=== 'true'`.
-- Locally only dev Clerk keys (`pk_test_` / `sk_test_`) work; live keys fail on localhost with "Failed to load Clerk JS".
+- Local login testing: `.env.example` lists the four variables; the local API needs `SITE_LOGIN_ALLOW_LOCALHOST=true` so links can point at `http://localhost:3001` (API `CLAUDE.md` → Open items).
 - After changing `.env.local`: stop the server, `rm -rf .next`, `npm run dev`.
 
 ## Login sites: access control
 
-- Rules live once in `lib/accessControl.ts` (no Clerk imports): `decideAccess()` for `proxy.ts`, `robotsRules()` for `app/robots.ts`, `isPublicPath()` for `app/sitemap.ts`. Tests: `npm test` (vitest, `lib/accessControl.test.ts`).
+- Rules live once in `lib/accessControl.ts`: `decideAccess()` for `proxy.ts`, `robotsRules()` for `app/robots.ts`, `isPublicPath()` for `app/sitemap.ts`. Tests: `npm test` (vitest, `lib/accessControl.test.ts`).
 - `access-control.json`: `enabled`, `mode` (`full` | `protected_routes` | `public_routes`), route lists (`/blog(.*)` = that path and everything under it, else exact; trailing slash ignored), `public_home`.
 - The proxy fails closed: an unreadable file (missing, non-2xx, network error, bad JSON, no `CONTENT_BASE_URL`, unknown mode) means sign-in for everything except `/sign-in/`, `/robots.txt`, `/sitemap.xml`. Signed-out visitors get a 307 to `/sign-in/`.
 - `public_home`: a signed-out visitor to `/` gets `components/PublicHome.tsx` (hero + About from `site-content.json`, a "Sign in" button; same URL, 200). The proxy marks the request with the `x-public-home` header (it strips any incoming one) and `app/page.tsx` checks it before reading `site-config.json`, so nothing behind the login can reach that page. Hero and About are shared components (`HomeHero`, `HomeAbout`).
 - Sign-in page: `noindex, nofollow` (metadata + `X-Robots-Tag` from the proxy); robots.txt never disallows it, so search engines can see the noindex.
 - robots.txt and the sitemap are built at publish from `access-control.json` on server-rendered builds only; static builds ignore it and are unchanged. Login sites need Publish Changes after an access control change for these two.
+- **Sign-in (email magic links, Dec 14; replaced Clerk):** no passwords and no third-party auth. `components/SignInForm.tsx` posts the email to `/auth/request-link/`; the emailed link opens `/sign-in/#token=…`, and the page takes the token out of the address bar and posts it to `/auth/verify/`, then goes to `?next=` (kept in localStorage, checked by `lib/signInRedirect.ts`) or `/`. `/auth/*` (POST only, same-origin `Origin` required) is answered by `proxy.ts` through `lib/authRoutes.ts`, which calls the API (`lib/siteLogin.ts`, `X-Site-Id` + `Authorization: Bearer SITE_LOGIN_SECRET`; route handlers can't be used because static builds export the same app). Verify sets `site_session` (`lib/session.ts`: base64url JSON {mid, email, exp} + HMAC-SHA256 with `SITE_LOGIN_SECRET`, Web Crypto, HttpOnly, `SameSite=Lax`, Secure on https, 14 days) and the non-secret `site_signed_in=1` that lets `components/SignOutLink.tsx` show "Sign out" in the footer. Signed in = valid cookie and the API says `is_member` (fetch cached 60 s, so a removed member is out within about a minute; Next keeps the last answer if the API is down). Missing login env vars = nobody is signed in and sign-in answers 503. Tests: `lib/session.test.ts`, `lib/authRoutes.test.ts`.
 - **Launch blocker:** the content in S3 is `public-read`, so protected articles can be read straight from S3 (see Known issues in the API repo's `CLAUDE.md`).
 
 ## Content model
@@ -97,6 +98,7 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - [ ] Pre-launch cleanup (Nov 20): with no `blogSection.title`, an article page and tag page look as before. With `blogSection.title = "Projects"`: breadcrumb "Home > Projects > …", "← All Projects" on article and tag pages, tag title "Software Projects". Turn `components.trustBadges.enabled` off: the row under the hero is gone. A new site (empty `trustIndicators`): no "Our Promise" footer column, no trust row, no empty box at the bottom of the mobile menu.
 - [ ] Affiliate disclosure (Dec 14): a product page with Amazon links shows the blue disclosure box above the comparison table with the page's text plus the Amazon Associate line; a page with only other merchants shows just the page's text; delete the page's `disclosure` and set a footer note: the box shows the footer note. Check a light and a dark theme.
 - [ ] Public home page (Dec 14): full list in the API repo's `CLAUDE.md` ("Public home page for login sites"). Also run `npm test`.
+- [ ] Email magic-link login (Dec 14): full list in the API repo's `CLAUDE.md` ("Email magic-link login"). Also run `npm test`.
 - [ ] Article type consistency (Dec 14): a recipe page still shows ingredients and steps; a portfolio item still shows its card and card info (checked with a fixture build).
 
 ## Open items
@@ -104,13 +106,13 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - [ ] **Launch blocker for login sites:** read S3 with credentials on the server and serve images through the site, once the API stops uploading login sites' files as `public-read` (API `CLAUDE.md` → Known issues).
 
 - [ ] Add a `.nvmrc` containing `20`.
-- [ ] Add a comment block to `.env.local.example` (or README) covering build mode, dev Clerk keys, and the restart steps above.
+- [ ] Add a comment block to `.env.local.example` (or README) covering build mode and the restart steps above (the login variables are in `.env.example` since Dec 14).
 - [ ] Review `npm audit` critical items (report them; don't auto-fix).
 - [x] Phase 2: `portfolio_item` detail component (`PortfolioItemCard`, Nov 18).
 - [x] Recipe types: `category`, `difficulty: 'Easy' | 'Medium' | 'Hard'`; `RecipeCard` shows category (Nov 18).
 - [x] Per-site status label overrides (`contentTypeLabels` in `site-content.json`) (Nov 19).
 - [x] Pre-existing lint errors in `lib/types.ts` (`any`) and `RecipeCard.tsx` (unused `title`) (Nov 20).
-- [ ] Remaining lint errors (pre-existing, 16): `react/no-unescaped-entities` in `app/privacy`, `app/terms`, `app/contact`, `app/[category]`, `BuyerGuide.tsx`; `no-explicit-any` in `LocationMap.tsx`, `lib/s3.ts`, `proxy.ts`; `react-hooks/set-state-in-effect` in `Nav.tsx` (closing the menu on route change).
+- [ ] Remaining lint errors (pre-existing, 16): `react/no-unescaped-entities` in `app/privacy`, `app/terms`, `app/contact`, `app/[category]`, `BuyerGuide.tsx`; `no-explicit-any` in `LocationMap.tsx`, `lib/s3.ts`; `react-hooks/set-state-in-effect` in `Nav.tsx` (closing the menu on route change).
 - [x] Phase 3: card info, one `ArticleCard`, configurable featured section (Nov 19).
 - [x] The article page's breadcrumb and back button (and tag pages) use `blogSection.title` (Nov 20).
 - [ ] With no `blogSection.title`, the tag headline still says "{tag} Guides" and the related-pages heading "Related Guides" (kept so existing sites don't change).
@@ -124,4 +126,5 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - **Nov 20:** pre-launch cleanup: `lib/blogSection.ts`; the article page's breadcrumb and back button and tag pages use `blogSection.title` ("Guides & Articles" fallback); empty `trustIndicators` hide the footer column, trust row and mobile-menu list; fixed the `any` in `lib/types.ts` and `RecipeCard`'s unused `title`. Checked with fixture builds: an existing-style site's static output is identical to `main` apart from build ids.
 - **Dec 14:** affiliate disclosure back on product and service pages (`AffiliateDisclosure`, `lib/affiliateDisclosure.ts`): the page's `disclosure`, else the footer note, plus Amazon's required line on pages with Amazon links. Checked with a fixture build (screenshot of the box above the comparison table).
 - **Dec 14:** article type consistency: `ARTICLE_DETAIL` / `ARTICLE_CARD_INFO` `satisfies` a record over the structured types, so a missing component fails the build; `RecipeData.ingredients` / `instructions` required, as in the API. Checked with a fixture build (recipe and portfolio pages render).
+- **Dec 14:** Clerk replaced by email magic links: `@clerk/nextjs`, `AuthProvider` and the Clerk form removed; `SignInForm` (email → link → verify), `/auth/request-link|verify|sign-out` in `proxy.ts` (`lib/authRoutes.ts`), `lib/session.ts` (HMAC cookie), `lib/siteLogin.ts` (API calls, member check cached 60 s), `lib/signInRedirect.ts`, `SignOutLink`; the proxy redirect now adds `?next=`. Checked with a server-rendered fixture build and a mocked API in a browser: sign in lands on the page asked for, a reused link is refused, a removed member is redirected after ~60 s, sign out works. 67 vitest tests.
 - **Dec 14:** public home page for login sites: `lib/accessControl.ts` (shared rules, 32 vitest tests), fail-closed proxy, `PublicHome` (hero + About + Sign in), `noindex` sign-in page, robots.txt and sitemap from the access rules. Checked with fixture builds: a static site's output matches `main` except the unused sign-in page (now noindex); a server-rendered build served locally gave `/` 200 public home with no article text, articles 307 to `/sign-in/`, fail-closed redirects with the file missing or S3 unreachable.
