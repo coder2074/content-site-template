@@ -1,6 +1,14 @@
+import type { Metadata } from 'next'
 import SignInForm from '@/components/SignInForm'
 
 export const dynamic = 'force-static'
+
+// Never index the sign-in page (proxy.ts also sends X-Robots-Tag). robots.txt leaves it
+// crawlable on purpose, so search engines can see this.
+export const metadata: Metadata = {
+  title: 'Sign In',
+  robots: { index: false, follow: false },
+}
 
 export function generateStaticParams() {
   return []

@@ -385,6 +385,8 @@ export interface AccessControlConfig {
   mode: 'full' | 'protected_routes' | 'public_routes'
   protected_routes: string[]
   public_routes: string[]
+  /** Signed-out visitors to `/` get a public home page (hero, About, Sign in button) instead of the sign-in redirect. */
+  public_home?: boolean
   last_updated: string
 }
 
