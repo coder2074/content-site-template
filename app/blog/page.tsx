@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import ArticleCard from '@/components/ArticleCard'
 import { blogTitle as getBlogTitle } from '@/lib/blogSection'
+import { articlesForVisitor } from '@/lib/viewer'
 
 export async function generateMetadata(): Promise<Metadata> {
   const [siteContent, baseUrl] = await Promise.all([
@@ -30,7 +31,7 @@ export default async function BlogPage() {
   const blogTitle = getBlogTitle(siteContent)
   const blogSubtitle = siteContent.blogSection?.subtitle || ''
 
-  const allArticles: ArticleMeta[] = (siteConfig.articles || [])
+  const allArticles: ArticleMeta[] = (await articlesForVisitor(siteConfig.articles || []))
     .filter((a: ArticleMeta) => a.status === 'published')
     .sort((a: ArticleMeta, b: ArticleMeta) =>
       new Date(b.published_date).getTime() - new Date(a.published_date).getTime()

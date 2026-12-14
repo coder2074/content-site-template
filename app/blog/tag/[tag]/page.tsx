@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import ArticleCard from '@/components/ArticleCard'
 import { blogTitle, customBlogTitle } from '@/lib/blogSection'
+import { articlesForVisitor } from '@/lib/viewer'
 
 interface TagPageProps {
   params: Promise<{ tag: string }>
@@ -58,7 +59,7 @@ export default async function TagPage({ params }: TagPageProps) {
 
   const [siteConfig, siteContent] = await Promise.all([fetchSiteConfig(), fetchSiteContent()])
 
-  const allArticles: ArticleMeta[] = (siteConfig.articles || [])
+  const allArticles: ArticleMeta[] = (await articlesForVisitor(siteConfig.articles || []))
     .filter((a: ArticleMeta) => a.status === 'published')
     .sort((a: ArticleMeta, b: ArticleMeta) =>
       new Date(b.published_date).getTime() - new Date(a.published_date).getTime()

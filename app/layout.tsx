@@ -5,8 +5,13 @@ import { fetchSiteContent, fetchThemeConfig, getSiteHeaderLogoUrl } from '@/lib/
 import Nav from '@/components/Nav'
 import SignOutLink from '@/components/SignOutLink'
 import { headers } from 'next/headers'
+import { absoluteUrl } from '@/lib/siteFiles'
 
 const isServerRendered = process.env.NEXT_PUBLIC_SERVER_RENDERED === 'true'
+
+function siteBaseUrl(customDomain?: string): string {
+  return customDomain ? `https://${customDomain}` : 'https://yourdomain.com'
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteContent = await fetchSiteContent()
@@ -26,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       siteName: siteContent.branding.siteName,
       type: 'website',
-      ...(logoUrl && { images: [{ url: logoUrl }] }),
+      ...(logoUrl && { images: [{ url: absoluteUrl(logoUrl, siteBaseUrl(siteContent.branding?.customDomain)) }] }),
     },
   }
 }

@@ -3,6 +3,8 @@ import { fetchSiteConfig, fetchSiteContent, fetchPageContent, fetchThemeConfig, 
 import { notFound } from 'next/navigation'
 import ContentPage from '@/components/pages/ContentPage'
 import type { Metadata } from 'next'
+import { articlesForVisitor } from '@/lib/viewer'
+import { absoluteUrl } from '@/lib/siteFiles'
 
 interface AffiliatePageProps {
   params: Promise<{ category: string; page: string }>
@@ -52,7 +54,7 @@ export async function generateMetadata({ params }: AffiliatePageProps): Promise<
         title: pageContent.page_title,
         description: pageContent.meta_description,
         type: 'article',
-        images: [{ url: ogImage }],
+        images: [{ url: absoluteUrl(ogImage, baseUrl) }],
       },
     }
   } catch {
@@ -87,7 +89,7 @@ console.log('all pages with tags:', siteConfig.categories.flatMap(cat =>
 ))
 
   const relatedArticles = pageTags.length > 0
-    ? (siteConfig.articles || []).filter(
+    ? (await articlesForVisitor(siteConfig.articles || [])).filter(
         a => a.status === 'published' &&
         a.tags?.some((t: string) => pageTags.includes(t))
       )

@@ -11,6 +11,7 @@ import HomeAbout from '@/components/HomeAbout'
 import PublicHome from '@/components/PublicHome'
 import { PUBLIC_HOME_HEADER } from '@/lib/accessControl'
 import { headers } from 'next/headers'
+import { articlesForVisitor } from '@/lib/viewer'
 
 const isServerRendered = process.env.NEXT_PUBLIC_SERVER_RENDERED === 'true'
 
@@ -52,7 +53,8 @@ export default async function HomePage() {
   const { hero: heroContent, trustIndicators, about } = siteContent
 
   const featuredConfig = resolveFeaturedArticlesConfig(components.featuredArticles)
-  const featuredArticles: ArticleMeta[] = selectFeaturedArticles(siteConfig.articles || [], featuredConfig)
+  const featuredArticles: ArticleMeta[] = selectFeaturedArticles(
+    await articlesForVisitor(siteConfig.articles || []), featuredConfig)
 
   return (
     <div className="mx-auto px-4 py-16" style={{ maxWidth: 'var(--layout-max-width)' }}>

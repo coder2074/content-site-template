@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import { PROSE_CLASSES } from '@/lib/constants'
 import PageCard from '@/components/PageCard'
 import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/siteFiles'
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     ])
     if (!categoryContent) return {}
 
-    const categoryImageUrl = `${process.env.CONTENT_BASE_URL}/categories/${categoryId}/category-logo-image.png`
+    const categoryImageUrl = absoluteUrl(getCategoryLogoUrl(categoryId), baseUrl)
 
     return {
       title: categoryContent.category_title,

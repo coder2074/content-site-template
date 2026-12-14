@@ -2,34 +2,34 @@
 // FILE: lib/s3.ts
 // No key transformation — snake_case from Python backend used directly.
 // ============================================================================
+import { rewriteSiteLinks, siteFileUrl, siteMediaPath, siteMediaUrl } from './siteFiles'
 import { SiteConfig, PageContent, ThemeConfig, SiteContent, CategoryContent, ArticleContent, AccessControlConfig } from './types'
 
-const CONTENT_BASE_URL = process.env.CONTENT_BASE_URL
 
 export async function fetchSiteConfig(): Promise<SiteConfig> {
-  const url = `${CONTENT_BASE_URL}/site-config.json`
+  const url = await siteFileUrl(`site-config.json`)
   const response = await fetch(url, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`Failed to fetch site config: ${response.statusText}`)
-  return response.json()
+  return rewriteSiteLinks(await response.json())
 }
 
 export async function fetchThemeConfig(): Promise<ThemeConfig> {
-  const url = `${CONTENT_BASE_URL}/theme-config.json`
-  console.log("Fetching theme config from:", url)
+  const url = await siteFileUrl(`theme-config.json`)
+  // (no URL in the log: on login sites it is a signed link)
   try {
     const response = await fetch(url, { cache: 'force-cache' })
     if (!response.ok) return getDefaultThemeConfig()
-    return response.json()
+    return rewriteSiteLinks(await response.json())
   } catch {
     return getDefaultThemeConfig()
   }
 }
 
 export async function fetchSiteContent(): Promise<SiteContent> {
-  const url = `${CONTENT_BASE_URL}/site-content.json`
+  const url = await siteFileUrl(`site-content.json`)
   const response = await fetch(url, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`Failed to fetch site content: ${response.statusText}`)
-  return response.json()
+  return rewriteSiteLinks(await response.json())
 }
 
 export async function getSiteBaseUrl(): Promise<string> {
@@ -41,10 +41,10 @@ export async function getSiteBaseUrl(): Promise<string> {
 
 export async function fetchAccessControl(): Promise<AccessControlConfig | null> {
   try {
-    const url = `${CONTENT_BASE_URL}/access-control.json`
+    const url = await siteFileUrl(`access-control.json`)
     const response = await fetch(url, { cache: 'force-cache'})
     if (!response.ok) return null
-    return response.json()
+    return rewriteSiteLinks(await response.json())
   } catch {
     return null
   }
@@ -52,37 +52,37 @@ export async function fetchAccessControl(): Promise<AccessControlConfig | null> 
 
 export async function fetchCategoryContent(categoryId: string): Promise<CategoryContent | null> {
   try {
-    const url = `${CONTENT_BASE_URL}/categories/${categoryId}/category-content.json`
+    const url = await siteFileUrl(`categories/${categoryId}/category-content.json`)
     const response = await fetch(url, { cache: 'force-cache' })
     if (!response.ok) return null
-    return response.json()
+    return rewriteSiteLinks(await response.json())
   } catch {
     return null
   }
 }
 
 export async function fetchPageContent(category: string, page: string): Promise<PageContent> {
-  const url = `${CONTENT_BASE_URL}/categories/${category}/pages/${page}/page-content.json`
+  const url = await siteFileUrl(`categories/${category}/pages/${page}/page-content.json`)
   const response = await fetch(url, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`Failed to fetch page content: ${response.statusText}`)
-  return response.json()
+  return rewriteSiteLinks(await response.json())
 }
 
 export function getLogoUrl(path: string): string {
-  return `${CONTENT_BASE_URL}/${path}`
+  return siteMediaPath(path)
 }
 
 export function getCategoryLogoUrl(categoryId: string): string {
-  return `${CONTENT_BASE_URL}/categories/${categoryId}/category-logo-image.png`
+  return siteMediaPath(`categories/${categoryId}/category-logo-image.png`)
 }
 
 export function getPageLogoUrl(categoryId: string, pageId: string): string {
-  return `${CONTENT_BASE_URL}/categories/${categoryId}/pages/${pageId}/page-logo-image.png`
+  return siteMediaPath(`categories/${categoryId}/pages/${pageId}/page-logo-image.png`)
 }
 
 export function getSiteHeaderLogoUrl(siteId?: string): string {
   if (!siteId) return ''
-  return `${process.env.CONTENT_BASE_URL}/${siteId}/site-header-logo-image.png`
+  return siteMediaUrl(`${process.env.CONTENT_BASE_URL}/${siteId}/site-header-logo-image.png`)
 }
 
 export function hasSiteLogo(themeConfig: any): boolean {
@@ -90,14 +90,14 @@ export function hasSiteLogo(themeConfig: any): boolean {
 }
 
 export async function fetchArticleContent(slug: string): Promise<ArticleContent> {
-  const url = `${CONTENT_BASE_URL}/articles/${slug}/article-content.json`
+  const url = await siteFileUrl(`articles/${slug}/article-content.json`)
   const response = await fetch(url, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`Failed to fetch article content: ${response.statusText}`)
-  return response.json()
+  return rewriteSiteLinks(await response.json())
 }
 
 export function getArticleImageUrl(articleSlug: string): string {
-  return `${CONTENT_BASE_URL}/articles/${articleSlug}/images/hero.jpg`
+  return siteMediaPath(`articles/${articleSlug}/images/hero.jpg`)
 }
 
 function getDefaultThemeConfig(): ThemeConfig {

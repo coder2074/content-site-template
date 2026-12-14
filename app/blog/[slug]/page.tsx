@@ -10,6 +10,8 @@ import { ArticleMeta, ArticleContent } from '@/lib/types'
 import RelatedContent from '@/components/RelatedContent'
 import { ARTICLE_DETAIL } from '@/components/articleDetail'
 import { blogTitle } from '@/lib/blogSection'
+import { articlesForVisitor } from '@/lib/viewer'
+import { absoluteMediaLinks } from '@/lib/siteFiles'
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>
@@ -101,7 +103,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     : []
 
   const relatedArticles = articleTags.length > 0
-    ? (siteConfig.articles || []).filter(
+    ? (await articlesForVisitor(siteConfig.articles || [])).filter(
         a => a.status === 'published' &&
         a.article_slug !== slug &&
         a.tags?.some((t: string) => articleTags.includes(t))
@@ -116,7 +118,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify({
-            ...schemaJson,
+            ...absoluteMediaLinks(schemaJson, baseUrl),
             url: `${baseUrl}/blog/${slug}/`,
           }) }}
         />

@@ -387,8 +387,15 @@ export interface AccessControlConfig {
   public_routes: string[]
   /** Signed-out visitors to `/` get a public home page (hero, About, Sign in button) instead of the sign-in redirect. */
   public_home?: boolean
+  /** Who can read articles set to `default`. Missing = `public`. See lib/accessControl.ts. */
+  default_visibility?: SiteVisibility
   last_updated: string
 }
+
+/** Who can read an article on a login site: everyone, or signed-in members only. */
+export type SiteVisibility = 'public' | 'members'
+/** An article's own setting; `default` = the site's `default_visibility`. */
+export type ArticleVisibility = 'default' | SiteVisibility
 
 // ============================================================================
 // ACCESSORS — clean access to nested content_type_data
@@ -442,6 +449,8 @@ export interface ArticleMeta {
   tags: string[]
   image_prompt: string
   card_info?: ArticleCardInfo
+  /** Missing = `default`. Only matters on login sites (lib/accessControl.ts). */
+  visibility?: ArticleVisibility
 }
 
 // ============================================================================
