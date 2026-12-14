@@ -78,7 +78,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       <div className="px-6 py-6 space-y-8">
 
         {/* Ingredients */}
-        {ingredients && ingredients.length > 0 && (
+        {ingredients.length > 0 && (
           <div>
             <h2 className="text-xl font-bold mb-4"
               style={{ color: 'var(--color-text-primary)', fontFamily: 'var(--font-heading)' }}>Ingredients</h2>
@@ -109,10 +109,10 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           </div>
         )}
 
-        {ingredients?.length && instructions?.length ? <hr style={{ borderColor: 'var(--color-bg-secondary)' }} /> : null}
+        {ingredients.length && instructions.length ? <hr style={{ borderColor: 'var(--color-bg-secondary)' }} /> : null}
 
         {/* Instructions */}
-        {instructions && instructions.length > 0 && (
+        {instructions.length > 0 && (
           <div>
             <h2 className="text-xl font-bold mb-4"
               style={{ color: 'var(--color-text-primary)', fontFamily: 'var(--font-heading)' }}>Instructions</h2>
