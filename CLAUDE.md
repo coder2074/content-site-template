@@ -85,7 +85,6 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - [ ] Phase 3: `contentTypeLabels.portfolio_item.status.available = "Live"` shows "Live" on cards, related articles and the article page. Check a light and a dark theme (the small badge uses the secondary background).
 - [ ] Phase 3: also build in server-rendered mode (`NEXT_PUBLIC_SERVER_RENDERED=true`, ruvianorecipes) and check the same pages.
 - [ ] Pre-launch cleanup (Nov 20): with no `blogSection.title`, an article page and tag page look as before. With `blogSection.title = "Projects"`: breadcrumb "Home > Projects > …", "← All Projects" on article and tag pages, tag title "Software Projects". Turn `components.trustBadges.enabled` off: the row under the hero is gone. A new site (empty `trustIndicators`): no "Our Promise" footer column, no trust row, no empty box at the bottom of the mobile menu.
-
 - [ ] Affiliate disclosure (Dec 14): a product page with Amazon links shows the blue disclosure box above the comparison table with the page's text plus the Amazon Associate line; a page with only other merchants shows just the page's text; delete the page's `disclosure` and set a footer note: the box shows the footer note. Check a light and a dark theme.
 - [ ] Article type consistency (Dec 14): a recipe page still shows ingredients and steps; a portfolio item still shows its card and card info (checked with a fixture build).
 
