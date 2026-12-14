@@ -6,6 +6,13 @@ import Link from 'next/link'
 import ArticleCard from '@/components/ArticleCard'
 import { Metadata } from 'next'
 import { FEATURED_GRID_COLUMNS, resolveFeaturedArticlesConfig, selectFeaturedArticles } from '@/lib/featuredArticles'
+import HomeHero from '@/components/HomeHero'
+import HomeAbout from '@/components/HomeAbout'
+import PublicHome from '@/components/PublicHome'
+import { PUBLIC_HOME_HEADER } from '@/lib/accessControl'
+import { headers } from 'next/headers'
+
+const isServerRendered = process.env.NEXT_PUBLIC_SERVER_RENDERED === 'true'
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = await getSiteBaseUrl()
@@ -18,6 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
+  // Login sites with a public home page: proxy.ts marks a signed-out visitor's request.
+  // Checked before site-config.json is read, so the public page can't show its content.
+  if (isServerRendered && (await headers()).get(PUBLIC_HOME_HEADER) === '1') {
+    const [siteContent, themeConfig] = await Promise.all([fetchSiteContent(), fetchThemeConfig()])
+    return <PublicHome siteContent={siteContent} themeConfig={themeConfig} />
+  }
+
   const siteConfig = await fetchSiteConfig()
   const themeConfig = await fetchThemeConfig()
   const siteContent = await fetchSiteContent()
@@ -37,61 +51,13 @@ export default async function HomePage() {
   const { hero: heroTheme, trustBadges, categoriesSection } = components
   const { hero: heroContent, trustIndicators, about } = siteContent
 
-  const layout = (heroTheme.layout || 'centered') as 'centered' | 'left' | 'right'
-  const heroAlignmentClass = { centered: 'text-center', left: 'text-left', right: 'text-right' }[layout]
-  const heroContentMaxWidth = { centered: 'max-w-4xl mx-auto', left: 'max-w-4xl', right: 'max-w-4xl ml-auto' }[layout]
-
   const featuredConfig = resolveFeaturedArticlesConfig(components.featuredArticles)
   const featuredArticles: ArticleMeta[] = selectFeaturedArticles(siteConfig.articles || [], featuredConfig)
 
   return (
     <div className="mx-auto px-4 py-16" style={{ maxWidth: 'var(--layout-max-width)' }}>
 
-      {/* Hero */}
-      <div
-        className={`mb-8 md:mb-16 ${heroContentMaxWidth}`}
-        style={{
-          background: heroTheme.backgroundStyle === 'gradient'
-            ? 'linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%)'
-            : heroTheme.backgroundStyle === 'solid' ? 'var(--color-bg-primary)' : 'transparent',
-          padding: heroTheme.backgroundStyle !== 'none' ? 'clamp(1.5rem, 4vw, 3rem)' : '0',
-          borderRadius: heroTheme.backgroundStyle !== 'none' ? '1rem' : '0'
-        }}
-      >
-        <div className={heroAlignmentClass}>
-          {heroTheme.badge.enabled && (
-            <div
-              className="inline-block px-4 py-2 rounded-full text-sm font-semibold mb-4"
-              style={{ backgroundColor: 'var(--color-badge)', color: 'white', opacity: 0.9 }}
-            >
-              {heroContent.badge.text}
-            </div>
-          )}
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black mb-6 leading-tight"
-            style={{ color: 'var(--color-text-primary)', fontFamily: 'var(--font-heading)' }}
-            dangerouslySetInnerHTML={{ __html: heroContent.headline }}
-          />
-          <p
-            className="text-xl leading-relaxed mb-12"
-            style={{
-              color: 'var(--color-text-secondary)',
-              maxWidth: heroTheme.layout === 'centered' ? '42rem' : 'none',
-              marginLeft: heroTheme.layout === 'centered' ? 'auto' : '0',
-              marginRight: heroTheme.layout === 'centered' ? 'auto' : '0'
-            }}
-          >
-            {heroContent.subheadline}
-          </p>
-          <a
-            href={heroContent.cta.url}
-            className="inline-block px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105 hover:shadow-lg"
-            style={{ backgroundColor: 'var(--color-button-background)', color: 'var(--color-button-text)' }}
-          >
-            {heroContent.cta.text}
-          </a>
-        </div>
-      </div>
+      <HomeHero heroTheme={heroTheme} heroContent={heroContent} cta={heroContent.cta} />
 
       {/* Trust Badges (hidden when there's nothing to show: no stats and no trust indicators) */}
       {trustBadges.enabled && (stats.total_items_analyzed > 0 || trustIndicators.length > 0) && (
@@ -192,20 +158,7 @@ export default async function HomePage() {
         </div>
       )}
 
-      {/* About */}
-      {about && about.content && (
-        <div
-          id="about"
-          className="mt-12 md:mt-20 p-6 md:p-8 rounded-xl scroll-mt-20"
-          style={{ backgroundColor: 'var(--color-bg-primary)', maxWidth: '56rem', margin: '3rem auto 0' }}
-        >
-          <h2 className="text-3xl font-bold mb-6" style={{ color: 'var(--color-text-primary)' }}>
-            {about.title}
-          </h2>
-          <div className="prose prose-lg max-w-none" style={{ color: 'var(--color-text-secondary)' }}
-            dangerouslySetInnerHTML={{ __html: about.content }} />
-        </div>
-      )}
+      <HomeAbout about={about} />
     </div>
   )
 }

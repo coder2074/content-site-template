@@ -1,43 +1,33 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
+import { decideAccess, loadAccessState, matchRoute, PUBLIC_HOME_HEADER, SIGN_IN_PATH } from '@/lib/accessControl'
 
-const isPublicRoute = createRouteMatcher(['/sign-in(.*)'])
-
+// Runs only on server-rendered (login) builds. The rules live in lib/accessControl.ts.
+// If access-control.json can't be read, it fails closed: sign-in is required.
 export default clerkMiddleware(async (auth, request) => {
-  // Always allow sign-in through
-  if (isPublicRoute(request)) {
-    return NextResponse.next()
+  const pathname = request.nextUrl.pathname
+
+  // Never trust this header from the outside; only this proxy sets it.
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete(PUBLIC_HOME_HEADER)
+
+  const state = await loadAccessState(process.env.CONTENT_BASE_URL, fetch)
+  const signedIn = state.kind === 'off' ? false : !!(await auth()).userId
+  const decision = decideAccess(state, pathname, signedIn)
+
+  if (decision === 'sign-in') {
+    return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url))
   }
 
-  // Fetch access control config from S3
-  const baseUrl = process.env.CONTENT_BASE_URL
-  if (!baseUrl) return NextResponse.next()
-
-  try {
-    const res = await fetch(`${baseUrl}/access-control.json`, {
-      next: { revalidate: 60 }
-    })
-    if (!res.ok) return NextResponse.next()
-
-    const accessControl = await res.json()
-    if (!accessControl?.enabled) return NextResponse.next()
-
-    const pathname = request.nextUrl.pathname
-    const requiresAuth = checkRequiresAuth(accessControl, pathname)
-
-    if (requiresAuth) {
-      const { userId } = await auth()
-      if (!userId) {
-        const signInUrl = new URL('/sign-in', request.url)
-        return NextResponse.redirect(signInUrl)
-      }
-    }
-  } catch {
-    // If S3 fetch fails, allow through
-    return NextResponse.next()
+  if (decision === 'public-home') {
+    requestHeaders.set(PUBLIC_HOME_HEADER, '1')
   }
 
-  return NextResponse.next()
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  if (matchRoute(pathname, '/sign-in(.*)')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
+  return response
 })
 
 export const config = {
@@ -45,31 +35,4 @@ export const config = {
     '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     '/(api|trpc)(.*)',
   ],
-}
-
-function checkRequiresAuth(accessControl: any, pathname: string): boolean {
-  const mode = accessControl.mode || 'full'
-
-  if (mode === 'full') return true
-
-  if (mode === 'protected_routes') {
-    const protectedRoutes = accessControl.protected_routes || []
-    return protectedRoutes.some((pattern: string) => matchRoute(pathname, pattern))
-  }
-
-  if (mode === 'public_routes') {
-    const publicRoutes = accessControl.public_routes || []
-    const isPublic = publicRoutes.some((pattern: string) => matchRoute(pathname, pattern))
-    return !isPublic
-  }
-
-  return false
-}
-
-function matchRoute(pathname: string, pattern: string): boolean {
-  if (pattern.endsWith('(.*)')) {
-    const prefix = pattern.slice(0, -4)
-    return pathname === prefix || pathname.startsWith(prefix + '/')
-  }
-  return pathname === pattern
 }

@@ -1,13 +1,21 @@
 import type { MetadataRoute } from 'next'
-import { fetchSiteConfig, fetchSiteContent, fetchCategoryContent } from '@/lib/s3'
+import { fetchAccessControl, fetchSiteConfig, fetchSiteContent, fetchCategoryContent } from '@/lib/s3'
+import { accessStateFromConfig, isPublicPath } from '@/lib/accessControl'
 
 export const dynamic = 'force-static'
 
+const isServerRendered = process.env.NEXT_PUBLIC_SERVER_RENDERED === 'true'
+
+// Lists only pages a signed-out visitor can open: on login sites, protected pages
+// (and so protected articles) are left out. Built at publish.
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [siteConfig, siteContent] = await Promise.all([
+  const [siteConfig, siteContent, accessControl] = await Promise.all([
     fetchSiteConfig(),
     fetchSiteContent(),
+    fetchAccessControl(),
   ])
+  const accessState = accessStateFromConfig(accessControl, isServerRendered)
 
   const SITE_URL = siteContent.branding?.customDomain
     ? `https://${siteContent.branding.customDomain}`
@@ -70,5 +78,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return routes
+  return routes.filter(route => isPublicPath(accessState, new URL(route.url, 'https://placeholder.invalid').pathname))
 }
