@@ -20,11 +20,10 @@ const nextConfig = {
       },
     ],
   },
-  // Turbopack alias — swap AuthProvider for static passthrough in static builds
+  // Static builds have no login: the sign-in form becomes an empty stub
   ...(!isServerRendered && {
     turbopack: {
       resolveAlias: {
-        '@/components/AuthProvider': './components/AuthProviderStatic.tsx',
         '@/components/SignInForm': './components/SignInFormStatic.tsx',
       },
     },
