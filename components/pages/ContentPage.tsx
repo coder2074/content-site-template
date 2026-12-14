@@ -15,6 +15,8 @@ interface PageProps {
   relatedArticles: ArticleMeta[]
   relatedPages: Array<{ page: PageMeta; category: Category }>
   contentTypeLabels?: ContentTypeLabels
+  // Content Settings → Footer note: the fallback text for the affiliate disclosure
+  footerNote?: string | null
 }
 
 const PAGE_MAP: Partial<Record<ContentType, ComponentType<PageProps>>> = {

@@ -122,6 +122,7 @@ console.log('all pages with tags:', siteConfig.categories.flatMap(cat =>
         relatedArticles={relatedArticles}
         relatedPages={relatedPages}
         contentTypeLabels={siteContent.contentTypeLabels}
+        footerNote={siteContent.footer?.footer_note}
       />
     </>
   )

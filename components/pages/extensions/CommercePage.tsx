@@ -5,6 +5,7 @@ import { PageContent, PageMeta, Category, ArticleMeta, ContentTypeLabels } from 
 import BasePage from '../BasePage'
 import ComparisonTable from '@/components/ComparisonTable'
 import BuyerGuide from '@/components/BuyerGuide'
+import AffiliateDisclosure from '@/components/AffiliateDisclosure'
 
 interface CommercePageProps {
   pageContent: PageContent
@@ -14,15 +15,22 @@ interface CommercePageProps {
   relatedArticles?: ArticleMeta[]
   relatedPages?: Array<{ page: PageMeta; category: Category }>
   contentTypeLabels?: ContentTypeLabels
+  footerNote?: string | null
 }
 
-export default function CommercePage({ pageContent, pageMeta, category, categoryId, relatedArticles, relatedPages, contentTypeLabels }: CommercePageProps) {
-  const headerSlot = pageContent.comparison_table?.enabled ? (
-    <div className="mb-12">
-      <h2 className="text-3xl font-bold mb-6">Quick Comparison</h2>
-      <ComparisonTable offers={pageContent.items} />
-    </div>
-  ) : null
+export default function CommercePage({ pageContent, pageMeta, category, categoryId, relatedArticles, relatedPages, contentTypeLabels, footerNote }: CommercePageProps) {
+  // The disclosure goes above the first product link (comparison table or the first item)
+  const headerSlot = (
+    <>
+      <AffiliateDisclosure pageContent={pageContent} footerNote={footerNote} />
+      {pageContent.comparison_table?.enabled && (
+        <div className="mb-12">
+          <h2 className="text-3xl font-bold mb-6">Quick Comparison</h2>
+          <ComparisonTable offers={pageContent.items} />
+        </div>
+      )}
+    </>
+  )
 
   const footerSlot = (
     <>
