@@ -460,8 +460,9 @@ export interface RecipeData {
   prep_time_minutes?: number
   cook_time_minutes?: number
   total_time_minutes?: number
-  ingredients?: string[]
-  instructions?: RecipeInstruction[]
+  // Required, as in the API's RecipeData
+  ingredients: string[]
+  instructions: RecipeInstruction[]
   tips?: string[]
 }
 

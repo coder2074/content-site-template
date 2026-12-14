@@ -4,7 +4,7 @@
 // from its own content_type_data block. The page renders whatever entry the
 // article's type has; it never checks types itself.
 import { ComponentType } from 'react'
-import { ArticleContent, ArticleContentType, ArticleMeta, ContentTypeLabels } from '@/lib/types'
+import { ArticleContent, ArticleContentType, ArticleContentTypeData, ArticleMeta, ContentTypeLabels } from '@/lib/types'
 import RecipeCard from '@/components/RecipeCard'
 import PortfolioItemCard from '@/components/PortfolioItemCard'
 
@@ -19,7 +19,9 @@ export interface ArticleDetailEntry {
   Component: ComponentType<ArticleDetailProps>
 }
 
-export const ARTICLE_DETAIL: Partial<Record<ArticleContentType, ArticleDetailEntry>> = {
+// One entry per structured type in ArticleContentTypeData: `satisfies` makes the
+// build fail when a type there has no detail block.
+const DETAIL_BY_TYPE = {
   recipe: {
     position: 'below-body',
     Component: function RecipeDetail({ content }) {
@@ -34,4 +36,7 @@ export const ARTICLE_DETAIL: Partial<Record<ArticleContentType, ArticleDetailEnt
       return item ? <PortfolioItemCard item={item} labels={labels} /> : null
     },
   },
-}
+} satisfies Record<keyof ArticleContentTypeData, ArticleDetailEntry>
+
+// Looked up by any article type; types without structured data have no entry.
+export const ARTICLE_DETAIL: Partial<Record<ArticleContentType, ArticleDetailEntry>> = DETAIL_BY_TYPE
