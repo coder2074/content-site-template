@@ -102,6 +102,7 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - [x] The article page's breadcrumb and back button (and tag pages) use `blogSection.title` (Nov 20).
 - [ ] With no `blogSection.title`, the tag headline still says "{tag} Guides" and the related-pages heading "Related Guides" (kept so existing sites don't change).
 - [ ] Phase 4: uploaded hero image, then gallery.
+- [ ] Cleanup backlog (decided Dec 14, not built): build the footer affiliate disclosure automatically from the site's `affiliate-config.json` (the template doesn't read that file yet). Always show a general affiliate disclosure when any program is enabled, and add "As an Amazon Associate I earn from qualifying purchases." only when Amazon is enabled. The footer note (`footer.footer_note`) stays as an optional extra. The API currently enables Amazon on every new site, so that needs fixing first (see Known issues in the API repo's `CLAUDE.md`).
 
 ## History
 
