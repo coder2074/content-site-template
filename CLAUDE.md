@@ -60,6 +60,8 @@ Features usually span all three. When another repo is attached, plan across them
 - **Blog title:** `blogSection.title` in `site-content.json` names the article list everywhere: `/blog`, the article page's breadcrumb and "← All …" button, and tag pages (title, headline, button). One helper, `lib/blogSection.ts` (`blogTitle()`, fallback "Guides & Articles"; `customBlogTitle()` when a page keeps its own fallback, e.g. the tag headline "{tag} Guides").
 - **Empty trust indicators:** new sites get `trustIndicators: []` (API defaults since Nov 20). Then the home trust badges row (unless the site has item stats), the footer's "Our Promise" column and the mobile menu's list are hidden. `components.trustBadges.enabled: false` hides the row regardless (admin: Theme Settings → Trust Badges).
 
+- **Affiliate disclosure:** product and service pages (`CommercePage`) show `AffiliateDisclosure` above the first product link (comparison table or first item). Text: the page's `disclosure` (the API writes one for `physical_product` / `service_offer` pages), else the site's footer note (`footer.footer_note`, Content Settings). Pages with Amazon links (`cta[].merchant` / URL on an Amazon or amzn host, or the commerce source) also get "As an Amazon Associate I earn from qualifying purchases." unless the text has it (`lib/affiliateDisclosure.ts`). History: the page box was removed Mar 1 and the hard-coded footer line Apr 2; restored Dec 14. Site-wide coverage (e.g. the Amazon line on every page) is the footer note's job.
+
 ## SEO conventions
 
 - Canonical URLs are absolute, with trailing slashes (fixed across smarthomewarrior in Apr 2026; keep it that way in new pages).
@@ -84,6 +86,8 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - [ ] Phase 3: also build in server-rendered mode (`NEXT_PUBLIC_SERVER_RENDERED=true`, ruvianorecipes) and check the same pages.
 - [ ] Pre-launch cleanup (Nov 20): with no `blogSection.title`, an article page and tag page look as before. With `blogSection.title = "Projects"`: breadcrumb "Home > Projects > …", "← All Projects" on article and tag pages, tag title "Software Projects". Turn `components.trustBadges.enabled` off: the row under the hero is gone. A new site (empty `trustIndicators`): no "Our Promise" footer column, no trust row, no empty box at the bottom of the mobile menu.
 
+- [ ] Affiliate disclosure (Dec 14): a product page with Amazon links shows the blue disclosure box above the comparison table with the page's text plus the Amazon Associate line; a page with only other merchants shows just the page's text; delete the page's `disclosure` and set a footer note: the box shows the footer note. Check a light and a dark theme.
+
 ## Open items
 
 - [ ] Add a `.nvmrc` containing `20`.
@@ -104,3 +108,4 @@ The full list (all phases, API + admin + template) is in the API repo's `CLAUDE.
 - **Nov 18:** phase 2: `PortfolioItemCard` for `portfolio_item` (above the body), types in `lib/types.ts`, recipe `category` + difficulty type, category badge in `RecipeCard`.
 - **Nov 19:** phase 3: `card_info` types and `PortfolioItemCardInfo`; type → component maps (`articleCardInfo.ts`, `articleDetail.tsx`; the article page no longer checks types); one `ArticleCard` with `grid` / `compact` variants and a stretched title link, used by `RelatedContent` too; `components.featuredArticles` + `lib/featuredArticles.ts`; `contentTypeLabels` passed through the pages (category pages via `BasePage` and its extensions). Fixed the docs: the article list is in `site-config.json`.
 - **Nov 20:** pre-launch cleanup: `lib/blogSection.ts`; the article page's breadcrumb and back button and tag pages use `blogSection.title` ("Guides & Articles" fallback); empty `trustIndicators` hide the footer column, trust row and mobile-menu list; fixed the `any` in `lib/types.ts` and `RecipeCard`'s unused `title`. Checked with fixture builds: an existing-style site's static output is identical to `main` apart from build ids.
+- **Dec 14:** affiliate disclosure back on product and service pages (`AffiliateDisclosure`, `lib/affiliateDisclosure.ts`): the page's `disclosure`, else the footer note, plus Amazon's required line on pages with Amazon links. Checked with a fixture build (screenshot of the box above the comparison table).
